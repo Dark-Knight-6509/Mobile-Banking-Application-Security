@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.android.insecurebankv2" >
+
+    <!-- FIX (least privilege): SEND_SMS, GET_ACCOUNTS, READ_PROFILE, READ_CONTACTS,
+         READ_PHONE_STATE, READ_CALL_LOG and WRITE/READ_EXTERNAL_STORAGE removed -
+         none are required for core banking function. INTERNET is retained. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- FIX (CWE-926): signature-level permission so only app-signed callers can
+         reach internal IPC endpoints (receiver / provider). -->
+    <permission
+        android:name="com.android.insecurebankv2.permission.INTERNAL_IPC"
+        android:protectionLevel="signature" />
+
+    <application
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:theme="@android:style/Theme.Holo.Light.DarkActionBar">
+
+        <!-- FIX (CWE-1021 task hijacking / StrandHogg 1.0 & 2.0): empty taskAffinity +
+             singleInstance launch mode on the entry activity. Combined with the
+             targetSdk raise to 34 (app/build.gradle) this closes both scanner rules
+             and the platform-level issue. -->
+        <activity
+            android:name=".LoginActivity"
+            android:exported="true"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:label="@string/app_name" >
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".FilePrefActivity"
+            android:exported="false"
+            android:label="@string/title_activity_file_pref"
+            android:windowSoftInputMode="stateVisible|adjustResize|adjustPan">
+        </activity>
+        <activity
+            android:name=".DoLogin"
+            android:exported="false"
+            android:label="@string/title_activity_do_login" >
+        </activity>
+
+        <!-- FIX (CWE-926 auth bypass): post-authentication activities are no longer
+             externally launchable. exported="true" -> "false". -->
+        <activity
+            android:name=".PostLogin"
+            android:exported="false"
+            android:label="@string/title_activity_post_login" >
+        </activity>
+        <activity
+            android:name=".WrongLogin"
+            android:exported="false"
+            android:label="@string/title_activity_wrong_login" >
+        </activity>
+        <activity
+            android:name=".DoTransfer"
+            android:exported="false"
+            android:label="@string/title_activity_do_transfer" >
+        </activity>
+        <activity
+            android:name=".ViewStatement"
+            android:exported="false"
+            android:label="@string/title_activity_view_statement" >
+        </activity>
+
+        <!-- FIX (CWE-926 / CWE-89): provider closed to third-party apps. Any legitimate
+             cross-app access must hold the signature permission above. -->
+        <provider
+            android:name=".TrackUserContentProvider"
+            android:authorities="com.android.insecurebankv2.TrackUserContentProvider"
+            android:exported="false"
+            android:readPermission="com.android.insecurebankv2.permission.INTERNAL_IPC"
+            android:writePermission="com.android.insecurebankv2.permission.INTERNAL_IPC" >
+        </provider>
+
+        <!-- FIX (CWE-925/927): receiver no longer exported; the implicit "theBroadcast"
+             action is removed so it cannot be triggered by arbitrary apps. -->
+        <receiver
+            android:name=".MyBroadCastReceiver"
+            android:exported="false" >
+        </receiver>
+
+        <activity
+            android:name=".ChangePassword"
+            android:exported="false"
+            android:label="@string/title_activity_change_password" >
+        </activity>
+
+    </application>
+
+</manifest>

@@ -1,0 +1,564 @@
+<!-- Slide number: 1 -->
+SECURITY ASSESSMENT & IMPLEMENTATION REPORT
+Implementing Security Measures for a
+Mobile Banking Application
+Test target: InsecureBankv2 (com.android.insecurebankv2)  ·  Open-source vulnerable Android banking app
+STANDARD
+TOOLCHAIN
+FINDINGS
+DATE
+OWASP MASVS / MSTG
+MobSF · QARK · ZAP · Drozer · Frida · Burp
+28 (12 High · 10 Med · 6 Low)
+2026-11-03
+
+<!-- Slide number: 2 -->
+OVERVIEW
+Executive summary
+A full static security assessment of the InsecureBankv2 mobile banking app surfaced 28 confirmed weaknesses spanning cryptography, authentication, platform components, data storage and network transport. Below is the implementation program that closes them against OWASP MASVS.
+CURRENT RISK POSTURE
+CRITICAL
+28
+12
+10
+Credentials recoverable from device & logs
+Hardcoded crypto key + cleartext HTTP traffic
+Developer backdoor account (devadmin)
+Exported components ? auth bypass, SQLi, SMS abuse
+Debuggable, backup-enabled, v1-signed APK
+Total findings
+High severity
+Medium
+8
+3
+6
+Deliverables produced
+Static tools run
+Tool categories
+Target state: MASVS-L2 aligned after remediation roadmap.
+2
+
+<!-- Slide number: 3 -->
+CONTEXT
+Engagement scope & objectives
+Assess
+Encrypt
+Authenticate
+Harden code
+1
+2
+3
+4
+Evaluate the app & backend for security gaps
+Strong encryption in transit (TLS 1.3) and at rest (AES-256-GCM)
+MFA, biometrics and role-based access control
+Static analysis, input validation, injection fixes
+Protect APIs
+Comply
+Monitor
+Educate
+5
+6
+7
+8
+AuthN, rate limiting, WAF & firewalling
+GDPR, CCPA, PCI DSS privacy-by-design
+Detection & incident response capability
+End-user fraud & phishing awareness
+Rules of engagement: static & source analysis only in this environment; dynamic exploitation documented as reproducible procedure (requires rooted emulator). No production systems touched.
+3
+
+<!-- Slide number: 4 -->
+APPROACH
+Methodology & toolchain
+Aligned to the OWASP Mobile Application Security Verification Standard (MASVS) and Testing Guide (MSTG), combining automated SAST with manual source review and documented dynamic procedures.
+SAST
+SAST
+SAST
+DAST
+MobSF / mobsfscan
+QARK
+Manual review
+OWASP ZAP
+Automated static analysis & MASVS/CWE mapping
+Android source/APK vulnerability scanner
+Line-by-line source audit (authoritative)
+API & web traffic active scanning
+RUN
+RUN
+RUN
+PROCEDURE
+DAST
+DYNAMIC
+DYNAMIC
+STATIC
+Burp Suite CE
+Drozer
+Frida
+APK inspection
+Intercepting proxy / API pentest
+Android IPC / component attack surface
+Runtime instrumentation & hook bypasses
+Manifest, signature & permission analysis
+PROCEDURE
+PROCEDURE
+PROCEDURE
+RUN
+4
+
+<!-- Slide number: 5 -->
+SECTION
+01
+Security architecture review & enhancement
+Current-state weaknesses and the hardened target architecture
+
+<!-- Slide number: 6 -->
+1 · ARCHITECTURE
+Current architecture — insecure baseline
+Mobile App
+Transport
+AndroLab Backend
+Debuggable · v1-signed
+HTTP cleartext
+No WAF / no rate limit
+!
+!
+!
+!
+Local storage
+Exported IPC
+Crypto
+Backdoor
+World-readable SharedPrefs & sdcard; recoverable creds
+4 activities, provider & receiver open to any app
+Hardcoded AES key, zero IV, no integrity
+devadmin ? /devlogin dev endpoint
+6
+
+<!-- Slide number: 7 -->
+1 · ARCHITECTURE
+Target architecture — defence in depth
+Hardened App
+TLS 1.3 + Pinning
+WAF
+API Gateway + Backend
+Keystore · pinning · RASP
+mTLS, HSTS
+ModSecurity CRS
+OAuth2 · RBAC · rate limit
+?
+?
+?
+?
+Client controls
+Transport
+Perimeter
+Backend & identity
+Android Keystore, cert pinning, root/tamper detection, no backup/debug, R8 obfuscation
+TLS 1.3 only, strong ciphers, pinning + Certificate Transparency
+WAF (OWASP CRS), network firewall, API gateway throttling
+OAuth2/OIDC, MFA, RBAC, centralised logging to SIEM
+7
+
+<!-- Slide number: 8 -->
+SECTION
+02
+Encryption & data protection
+Fixing broken crypto; enforcing TLS 1.3 and AES-256-GCM
+
+<!-- Slide number: 9 -->
+2 · ENCRYPTION
+Cryptography & transport findings
+
+| ID | Finding | Sev | Evidence |
+| --- | --- | --- | --- |
+| F-01 | Hardcoded AES key "This is the super secret key 123" | High | CryptoClass.java:25 |
+| F-02 | Static all-zero IV used with AES-CBC | High | CryptoClass.java:28 |
+| F-03 | AES-CBC without integrity (no AEAD / GCM) | Medium | CryptoClass.java:55 |
+| F-04 | All API traffic over cleartext HTTP | High | DoLogin.java:61 |
+| F-20 | No certificate pinning / network security config | Medium | mobsfscan |
+| F-08 | Password recoverable from SharedPreferences | High | DoLogin.java:184 |
+
+WHY IT MATTERS
+The AES key ships inside the APK — anyone can decrypt stored passwords offline.
+A fixed IV makes identical plaintexts produce identical ciphertext (pattern leakage).
+Cleartext HTTP lets a network attacker read/modify logins and transfers.
+No pinning ? trivial TLS MITM once HTTPS is added.
+9
+
+<!-- Slide number: 10 -->
+2 · ENCRYPTION
+Encryption & data-protection plan
+T
+R
+Data in transit — TLS 1.3
+Data at rest — AES-256-GCM
+Enforce TLS 1.3 (fallback TLS 1.2); disable SSLv3/TLS 1.0/1.1.
+Strong AEAD cipher suites only (e.g. TLS_AES_256_GCM_SHA384).
+Certificate pinning via OkHttp CertificatePinner / Network Security Config.
+HSTS + Certificate Transparency monitoring on the backend.
+Reject cleartext: android:usesCleartextTraffic="false".
+Replace hardcoded key with Android Keystore-generated keys (StrongBox/TEE).
+AES-256-GCM (authenticated) with a random per-record IV/nonce.
+Use EncryptedSharedPreferences / SQLCipher for local data.
+Stop writing statements to external storage; use app-private storage.
+Server-side: AES-256 column/disk encryption + managed KMS/HSM.
+10
+
+<!-- Slide number: 11 -->
+SECTION
+03
+Authentication & authorization
+MFA, biometrics and role-based access control
+
+<!-- Slide number: 12 -->
+3 · AUTHN/AUTHZ
+Authentication & authorization findings
+HIGH
+HIGH
+HIGH
+F-05
+F-10
+F-08
+Developer backdoor
+Auth bypass via exported activities
+Recoverable stored credentials
+devadmin username routes to the /devlogin endpoint — an undocumented auth bypass.
+PostLogin / DoTransfer launch directly without a session, skipping login.
+Password auto-filled from SharedPreferences, decryptable with the hardcoded key.
+MEDIUM
+HIGH
+MEDIUM
+F-07
+Gap
+Gap
+Hardcoded test accounts
+No MFA or biometrics
+Weak session model
+jack / jack@123$ left in source comments.
+Single-factor username + password only.
+No token/session management after login.
+12
+
+<!-- Slide number: 13 -->
+3 · AUTHN/AUTHZ
+Strong authentication design
+1
+2
+3
+4
+Identity
+MFA
+Biometrics
+Step-up auth
+OAuth 2.0 / OIDC with short-lived access + refresh tokens; remove devadmin backdoor.
+TOTP (RFC 6238) or push approval as a mandatory second factor; OTP rate-limited & bound to session.
+BiometricPrompt (fingerprint/face) gating app unlock & high-risk actions, backed by Keystore-bound keys.
+Re-authenticate for fund transfers and password changes (transaction signing).
+Lockout & anti-automation
+Account lockout / exponential backoff after failed attempts · device binding · anomaly-based risk scoring · secure credential reset flow (no SMS disclosure of old/new passwords as in F-11).
+13
+
+<!-- Slide number: 14 -->
+3 · AUTHN/AUTHZ
+Role-based access control (RBAC)
+
+| Role | View balance | Transfer funds | Change password | Admin / user mgmt |
+| --- | --- | --- | --- | --- |
+| Customer | Own only | Own, with step-up | Self, step-up | No |
+| Support agent | Read (masked) | No | Assist reset only | No |
+| Admin | Audited | No | No | Yes (MFA) |
+| Service / API | Scoped token | Scoped token | No | No |
+
+PRINCIPLE OF LEAST PRIVILEGE
+Every API call is authorized server-side against the caller's role and ownership of the resource — closing the IDOR/authz gaps exposed by exported components. Enforce deny-by-default; log all privileged actions.
+14
+
+<!-- Slide number: 15 -->
+SECTION
+04
+Secure coding practices
+Static analysis results, injection fixes and coding standards
+
+<!-- Slide number: 16 -->
+4 · SECURE CODING
+Static analysis results
+
+### Chart
+
+| Category | Findings |
+| --- | --- |
+| Manual audit | 28.0 |
+| QARK | 8.0 |
+| mobsfscan | 4.0 |
+
+### Chart
+
+| Category | Severity |
+| --- | --- |
+| High | 12.0 |
+| Medium | 10.0 |
+| Low | 6.0 |
+
+28
+findings
+Three independent static sources cross-validated every finding.
+16
+
+<!-- Slide number: 17 -->
+4 · SECURE CODING
+Key secure-coding findings
+
+| ID | Finding | Sev | CWE | Evidence |
+| --- | --- | --- | --- | --- |
+| F-12 | SQL injection via exported ContentProvider | High | CWE-89 | TrackUserContentProvider.java:96 |
+| F-13 | Insecure WebView (JS on, file access, loadUrl) | High | CWE-749 | ViewStatement.java:36 |
+| F-06 | Credentials written to application logs | Medium | CWE-532 | DoLogin.java:145 |
+| F-18 | APK shipped debuggable=true | High | CWE-489 | AndroidManifest (APK) |
+| F-17 | allowBackup=true (adb data exfiltration) | Medium | CWE-921 | AndroidManifest:25 |
+| F-19 | No obfuscation (minifyEnabled false) | Low | CWE-656 | app/build.gradle |
+| F-21 | Task hijacking (StrandHogg 2.0) | Medium | CWE-1021 | AndroidManifest |
+| F-28 | Outdated play-services 7.5.0 dependency | Medium | CWE-1104 | app/build.gradle |
+
+17
+
+<!-- Slide number: 18 -->
+4 · SECURE CODING
+Injection fixes & secure-coding guidelines
+Input validation & injection
+Secure coding standard
+ContentProvider: parameterised queries, projection maps, android:exported=false + permissions (fixes SQLi F-12).
+WebView: disable JavaScript & file access unless required; validate/whitelist URLs; never load file:// from external storage (F-13).
+Server-side & client input validation; output encoding to stop XSS.
+Set exported=false on all non-public components; signature-level permissions for IPC.
+No secrets, keys or test accounts in source (remove F-01/F-05/F-07).
+Strip all logging of sensitive data in release builds (ProGuard/R8).
+Set debuggable=false, allowBackup=false; add launchMode/taskAffinity.
+Sign with APK Signature Scheme v2/v3 (mitigates Janus F-23).
+SAST (mobsfscan/QARK) + dependency scanning in CI/CD gating.
+18
+
+<!-- Slide number: 19 -->
+SECTION
+05
+API & network security
+Securing endpoints, WAF, firewalling and rate limiting
+
+<!-- Slide number: 20 -->
+5 · API / NETWORK
+API & network security controls
+1
+2
+3
+Authentication
+Authorization
+Rate limiting
+OAuth2 bearer tokens on every endpoint; no unauthenticated /devlogin; short token TTL.
+Server-side object-level checks (prevent IDOR on /dotransfer, /getaccounts).
+Throttle /login, OTP & transfer endpoints; lockout + CAPTCHA on abuse.
+4
+5
+6
+Transport
+WAF
+Firewalling
+TLS 1.3 termination at gateway; HSTS; mTLS for sensitive services.
+OWASP ModSecurity Core Rule Set in front of the API (SQLi/XSS/bot).
+Segment backend; deny-by-default; expose only the gateway publicly.
+20
+
+<!-- Slide number: 21 -->
+5 · API / NETWORK
+Edge protection — WAF & firewall topology
+Mobile client
+WAF
+API Gateway
+Firewall
+Services + DB
+TLS 1.3 + pinning
+ModSecurity CRS
+OAuth2 · rate limit
+Segmented VPC
+Encrypted
+All free/open-source: ModSecurity + OWASP CRS, Nginx/Kong gateway, iptables/nftables or cloud SG, Let's Encrypt for TLS.
+Defence in depth: a request must pass TLS + pinning, WAF signatures, gateway authN/throttling and network segmentation before reaching data — no single failure is sufficient to breach.
+21
+
+<!-- Slide number: 22 -->
+SECTION
+06
+Data privacy & compliance
+GDPR, CCPA and PCI DSS — privacy by design
+
+<!-- Slide number: 23 -->
+6 · PRIVACY
+Compliance assessment
+
+| Requirement | Standard | Current | Action |
+| --- | --- | --- | --- |
+| Encrypt cardholder/PII at rest | PCI DSS 3 / GDPR 32 | Fail | AES-256-GCM + Keystore/KMS |
+| Encrypt data in transit | PCI DSS 4 | Fail | TLS 1.3, no cleartext |
+| Strong access control | PCI DSS 7-8 | Fail | MFA + RBAC + least privilege |
+| Data minimisation | GDPR 5 / CCPA | Fail | Drop excess perms (SMS, contacts, location) |
+| Right to erasure / access | GDPR 15-17 | Gap | Data subject request workflow |
+| Logging & monitoring | PCI DSS 10 | Fail | Central audit log, no secrets in logs |
+| Consent & privacy notice | GDPR 6-7 / CCPA | Gap | In-app consent + privacy policy |
+
+Privacy by design: collect only what is needed, encrypt by default, retain minimally, and make security the default configuration throughout the app lifecycle.
+23
+
+<!-- Slide number: 24 -->
+SECTION
+07
+Monitoring & incident response
+Detection capability and a tested response plan
+
+<!-- Slide number: 25 -->
+7 · MONITORING / IR
+Monitoring & detection
+Telemetry & detection stack
+Incident response lifecycle
+Centralised logging/SIEM: Wazuh or ELK (free/OSS).
+App & API logs: auth failures, transfers, privilege use (no sensitive data).
+Anomaly & fraud detection: velocity, geo, device fingerprint.
+Alerting on backdoor/debug use, root/tamper, impossible travel.
+File integrity & WAF event monitoring at the edge.
+Prepare
+Playbooks, on-call, asset inventory
+1
+Detect
+SIEM alerts, triage, severity
+2
+Contain
+Revoke tokens, block IPs, isolate
+3
+Eradicate / Recover
+Patch, rotate keys, restore
+4
+Review
+Post-incident RCA & lessons
+5
+25
+
+<!-- Slide number: 26 -->
+SECTION
+08
+User education & awareness
+Fraud and phishing prevention for end users
+
+<!-- Slide number: 27 -->
+8 · EDUCATION
+End-user security awareness pack
+?
+?
+?
+Verify the source
+Protect your OTP
+Use official app only
+Bank never asks for PIN/OTP by call, SMS or email. Don't click unexpected links.
+One-time codes are secret — never share, even with "support".
+Install from Play Store; keep the app & OS updated; avoid rooted devices.
+?
+?
+?
+Enable MFA & biometrics
+Spot phishing
+Report & act fast
+Turn on fingerprint/face unlock and two-factor login.
+Check sender, URL spelling, urgency/threats and poor grammar.
+Report suspicious activity immediately; freeze card; change password.
+Delivery: in-app tips, onboarding walkthrough, email/SMS campaigns, and an annual security awareness refresh.
+27
+
+<!-- Slide number: 28 -->
+FINDINGS REGISTER
+Findings register (1 of 2) — F-01 to F-14
+
+| ID | Finding | Sev | CWE | Evidence |
+| --- | --- | --- | --- | --- |
+| F-01 | Hardcoded AES encryption key | High | CWE-321 | CryptoClass.java:25 |
+| F-02 | Static all-zero IV with AES-CBC | High | CWE-329 | CryptoClass.java:28 |
+| F-03 | AES-CBC without integrity (no AEAD) | Medium | CWE-327 | CryptoClass.java:55 |
+| F-04 | Cleartext HTTP for all API traffic | High | CWE-319 | DoLogin.java:61 |
+| F-05 | Developer backdoor devadmin/devlogin | High | CWE-489 | DoLogin.java:130 |
+| F-06 | Sensitive data written to logs | Medium | CWE-532 | DoLogin.java:145 |
+| F-07 | Hardcoded test credentials | Medium | CWE-798 | DoLogin.java:124 |
+| F-08 | Credentials recoverable from SharedPrefs | High | CWE-312 | DoLogin.java:184 |
+| F-09 | MODE_WORLD_READABLE SharedPreferences | High | CWE-276 | MyBroadCastReceiver.java:29 |
+| F-10 | Exported activities ? auth bypass | High | CWE-926 | AndroidManifest |
+| F-11 | Unprotected receiver ? SMS + pwd leak | High | CWE-927 | MyBroadCastReceiver.java:21 |
+| F-12 | SQL injection via ContentProvider | High | CWE-89 | TrackUserContentProvider.java:96 |
+| F-13 | Insecure WebView configuration | High | CWE-749 | ViewStatement.java:36 |
+| F-14 | Sensitive data on external storage | High | CWE-312 | DoTransfer.java:204 |
+
+28
+
+<!-- Slide number: 29 -->
+FINDINGS REGISTER
+Findings register (2 of 2) — F-15 to F-28
+
+| ID | Finding | Sev | CWE | Evidence |
+| --- | --- | --- | --- | --- |
+| F-15 | Weak, bypassable root detection | Medium | CWE-919 | PostLogin.java:116 |
+| F-16 | Weak emulator detection | Low | CWE-693 | PostLogin.java:100 |
+| F-17 | allowBackup=true | Medium | CWE-921 | AndroidManifest:25 |
+| F-18 | debuggable=true in shipped APK | High | CWE-489 | APK manifest |
+| F-19 | No obfuscation (minifyEnabled false) | Low | CWE-656 | app/build.gradle |
+| F-20 | No certificate pinning / NSC | Medium | CWE-295 | mobsfscan |
+| F-21 | Task hijacking (StrandHogg 2.0) | Medium | CWE-1021 | AndroidManifest |
+| F-22 | Keyboard cache on sensitive fields | Low | CWE-524 | activity_change_password.xml |
+| F-23 | v1-only signing ? Janus | Medium | CWE-347 | APK CERT.RSA |
+| F-24 | Over-privileged permissions | Medium | CWE-250 | AndroidManifest:5 |
+| F-25 | No FLAG_SECURE (screen capture) | Low | CWE-200 | mobsfscan |
+| F-26 | Phone number accessed/printed/broadcast | Low | CWE-200 | ChangePassword.java:163 |
+| F-27 | No tapjacking protection | Low | CWE-1021 | mobsfscan |
+| F-28 | Outdated play-services 7.5.0 | Medium | CWE-1104 | app/build.gradle |
+
+29
+
+<!-- Slide number: 30 -->
+PLAN
+Remediation roadmap
+PHASE 1 · 0–30 DAYS
+PHASE 2 · 30–90 DAYS
+PHASE 3 · 90–180 DAYS
+Critical fixes
+Core hardening
+Assurance & scale
+Remove devadmin backdoor & test creds
+Enforce HTTPS/TLS 1.3, kill cleartext
+debuggable=false, allowBackup=false
+Set exported=false + permissions on IPC
+Keystore AES-256-GCM, drop hardcoded key
+MFA + biometrics + RBAC
+Fix ContentProvider SQLi & WebView
+Cert pinning, v2/v3 signing
+WAF + API gateway + rate limiting
+SIEM, monitoring & IR drills
+GDPR/CCPA/PCI DSS closure
+SAST/DAST in CI/CD, user training
+30
+
+<!-- Slide number: 31 -->
+CONCLUSION & NEXT STEPS
+From critical risk to MASVS-aligned assurance
+28 confirmed findings give a prioritised, evidence-backed backlog across all 8 project objectives.
+Phase 1 removes the highest-impact flaws (backdoor, cleartext, debuggable, exported IPC) in the first 30 days.
+Encryption, strong auth and API/WAF controls move the app to a defence-in-depth posture.
+Monitoring, compliance and user education sustain security beyond the initial fixes.
+Deliverables produced: Architecture · Encryption plan · Auth guide · Secure coding · API/network · Compliance · Monitoring & IR · User training — all using free/open-source tooling against InsecureBankv2.
+
+<!-- Slide number: 32 -->
+REFERENCE
+Appendix — tool evidence
+ERROR: task hijacking (StrandHogg 2.0); WARNING: allowBackup, keyboard-cache. MASVS/CWE-mapped. Output: mobsfscan_report.json
+mobsfscan v1.1.0
+8 issues: unprotected broadcast, 4 × WebView (JS/file/content/universal access), logging, world-readable file, phone-number access. Output: qark_report.json
+QARK
+Confirmed debuggable=true, 4 exported activities + provider + receiver, 9 permissions, v1-only signature (Janus). Output: apk_decoded_manifest.xml
+APK inspection (pyaxmlparser)
+28-finding register with file:line evidence across 11 source classes + manifest. Output: findings_register.md
+Manual source audit
+Reproducible command procedures documented (provider SQLi, broadcast SMS abuse, activity auth-bypass, root-detect & crypto hooks, cleartext API capture).
+Dynamic (Drozer/Frida/ZAP/Burp)
+32

@@ -1,0 +1,19 @@
+# ---- Node (deck generators) ----
+# node_modules is rebuilt with `npm install` in 05_deliverables; not committed.
+node_modules/
+npm-debug.log*
+
+# ---- Upstream test application ----
+# The InsecureBankv2 source is NOT vendored here — clone it from upstream
+# instead (see README "The test target"). Only the specific assessed APK is
+# kept, under 02_apk/, because its SHA-256 is cited throughout the evidence.
+01_source/
+
+# ---- Build / editor / OS scratch ----
+_body_tmp.pptx
+_pack_tmp.pptx
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store
+*.swp

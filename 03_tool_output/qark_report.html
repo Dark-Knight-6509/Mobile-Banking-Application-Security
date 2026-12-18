@@ -1,0 +1,39 @@
+<html>
+<head><title>Temporary Report Template</title></head>
+<body>
+<h1>Issues</h1>
+
+<h2>WARNING World readable file</h2>
+World readable file found. Any application or file browser can access and read this file <br/><br/>
+File: <a href="file://D:\mobile-banking-security\01_source\InsecureBankv2\InsecureBankv2\app\src\main\java\com\android\insecurebankv2\MyBroadCastReceiver.java">D:\mobile-banking-security\01_source\InsecureBankv2\InsecureBankv2\app\src\main\java\com\android\insecurebankv2\MyBroadCastReceiver.java</a><br/>
+
+<h2>WARNING Webview enables content access</h2>
+While not a vulnerability by itself, it appears this app does not explicitly disable Content Provider access from WebViews. If the WebViews take in untrusted input, this can allow for data theft. To validate this vulnerability, load the following local file in this WebView: file://qark/poc/html/WV_CPA_WARNING.html <br/><br/>
+File: <a href="file://D:\mobile-banking-security\01_source\InsecureBankv2\InsecureBankv2\app\src\main\java\com\android\insecurebankv2\ViewStatement.java">D:\mobile-banking-security\01_source\InsecureBankv2\InsecureBankv2\app\src\main\java\com\android\insecurebankv2\ViewStatement.java:36:4 </a><br/>
+
+<h2>WARNING Javascript enabled in Webview</h2>
+While not a vulnerability by itself, it appears this app has JavaScript enabled in the WebView: If this is not expressly necessary, you should disable it, to prevent the possibility of XSS (cross-site scripting) attacks. More info: http://developer.android.com/guide/practices/security.html To validate this vulnerability, load the following local file in this WebView: qark/poc/html/JS_WARNING.html <br/><br/>
+File: <a href="file://D:\mobile-banking-security\01_source\InsecureBankv2\InsecureBankv2\app\src\main\java\com\android\insecurebankv2\ViewStatement.java">D:\mobile-banking-security\01_source\InsecureBankv2\InsecureBankv2\app\src\main\java\com\android\insecurebankv2\ViewStatement.java:39:26 </a><br/>
+
+<h2>INFO Phone number or IMEI detected</h2>
+Access of phone number or IMEI, is detected. Avoid storing or transmitting this data. <br/><br/>
+File: <a href="file://D:\mobile-banking-security\01_source\InsecureBankv2\InsecureBankv2\app\src\main\java\com\android\insecurebankv2\ChangePassword.java">D:\mobile-banking-security\01_source\InsecureBankv2\InsecureBankv2\app\src\main\java\com\android\insecurebankv2\ChangePassword.java</a><br/>
+
+<h2>WARNING Webview enables file access</h2>
+File system access is enabled in this WebView. If untrusted data is used to specify the URL opened by this WebView, a malicious app or site may be able to read your app's private files, if it returns the response to them. To validate this vulnerability, load the following local file in this WebView: qark/poc/html/FILE_SYS_WARN.html <br/><br/>
+File: <a href="file://D:\mobile-banking-security\01_source\InsecureBankv2\InsecureBankv2\app\src\main\java\com\android\insecurebankv2\ViewStatement.java">D:\mobile-banking-security\01_source\InsecureBankv2\InsecureBankv2\app\src\main\java\com\android\insecurebankv2\ViewStatement.java:36:4 </a><br/>
+
+<h2>WARNING Webview enables universal access for JavaScript</h2>
+JavaScript running in a file scheme context can access content from any origin. This is an insecure default value for minSdkVersion < 16 or may have been overridden (setAllowUniversalAccessFromFileURLs) in later versions. To validate this vulnerability, load the following local file in this WebView: file://qark/poc/html/UNIV_FILE_WARNING.html <br/><br/>
+File: <a href="file://D:\mobile-banking-security\01_source\InsecureBankv2\InsecureBankv2\app\src\main\java\com\android\insecurebankv2\ViewStatement.java">D:\mobile-banking-security\01_source\InsecureBankv2\InsecureBankv2\app\src\main\java\com\android\insecurebankv2\ViewStatement.java:36:4 </a><br/>
+
+<h2>WARNING Logging found</h2>
+Logs are detected. This may allow potential leakage of information from Android applications. Logs should never be compiled into an application except during development. Reference: https://developer.android.com/reference/android/util/Log.html <br/><br/>
+File: <a href="file://D:\mobile-banking-security\01_source\InsecureBankv2\InsecureBankv2\app\src\main\java\com\android\insecurebankv2\DoLogin.java">D:\mobile-banking-security\01_source\InsecureBankv2\InsecureBankv2\app\src\main\java\com\android\insecurebankv2\DoLogin.java:145:6 </a><br/>
+
+<h2>WARNING Broadcast sent without receiverPermission</h2>
+A broadcast, sendBroadcast which does not specify the receiverPermission. This means any application on the device can receive this broadcast. You should investigate this for potential data leakage. <br/><br/>
+File: <a href="file://D:\mobile-banking-security\01_source\InsecureBankv2\InsecureBankv2\app\src\main\java\com\android\insecurebankv2\ChangePassword.java">D:\mobile-banking-security\01_source\InsecureBankv2\InsecureBankv2\app\src\main\java\com\android\insecurebankv2\ChangePassword.java:228:13 </a><br/>
+
+</body>
+</html>

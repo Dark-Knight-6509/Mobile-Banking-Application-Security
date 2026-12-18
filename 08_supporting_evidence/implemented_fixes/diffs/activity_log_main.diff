@@ -1,0 +1,12 @@
+--- _original_app_src/res/layout/activity_log_main.xml	2026-11-18 19:39:03.735405300 +0530
++++ patched_app_src/res/layout/activity_log_main.xml	2026-11-18 19:40:47.190968900 +0530
+@@ -59,7 +59,8 @@
+             android:background="@android:drawable/editbox_background"
+             android:drawableLeft="@android:drawable/ic_lock_lock"
+             android:layout_weight="1"
+-            android:password="true"
++            android:importantForAutofill="no"
++            android:inputType="textPassword|textNoSuggestions"
+             android:singleLine="true">
+         </EditText>
+     </TableRow>

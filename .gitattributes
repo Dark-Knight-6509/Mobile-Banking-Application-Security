@@ -1,0 +1,9 @@
+# Normalise text to LF; leave binary evidence untouched.
+* text=auto eol=lf
+
+*.png  binary
+*.jpg  binary
+*.pdf  binary
+*.pptx binary
+*.apk  binary
+*.db   binary

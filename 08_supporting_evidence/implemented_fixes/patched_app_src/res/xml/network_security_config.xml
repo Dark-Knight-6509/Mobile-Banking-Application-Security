@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  FIX F-04 / F-20 (CWE-319, CWE-295): transport security policy.
+  - cleartextTrafficPermitted="false"  -> all HTTP is blocked app-wide; the backend
+    must be reached over TLS only (TLS 1.2+ is enforced by the platform on the
+    minSdk raised to 24; TLS 1.3 is negotiated on Android 10+ / API 29+).
+  - A certificate-pinning anchor is declared for the banking API domain so a
+    rogue/again-issued CA cannot transparently MITM the channel.
+  Replace the example pins below with the real SPKI SHA-256 of the leaf/intermediate
+  before release (keep a backup pin to survive key rotation).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">api.insecurebankv2.example.com</domain>
+        <pin-set expiration="2027-01-01">
+            <!-- primary leaf/intermediate SPKI pin (placeholder) -->
+            <pin digest="SHA-256">AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</pin>
+            <!-- backup pin for key rotation (placeholder) -->
+            <pin digest="SHA-256">BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=</pin>
+        </pin-set>
+    </domain-config>
+</network-security-config>

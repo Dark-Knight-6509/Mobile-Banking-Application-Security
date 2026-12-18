@@ -1,0 +1,21 @@
+     ____
+   | (_| |
+   /_/ |_|       help      -> Displays the help system
+   . . . .       object?   -> Display information about 'object'
+   . . . .       exit/quit -> Exit
+   . . . .
+   . . . .   Prefer a GUI? Luma is the official Frida app, with a live REPL,
+   . . . .   persistent sessions & collaboration. https://luma.frida.re/
+   . . . .
+Attaching...
+==================================================================
+  FRIDA DYNAMIC INSTRUMENTATION PoC - InsecureBankv2
+==================================================================
+[F-01] HARDCODED AES KEY extracted from memory : "This is the super secret key 123"
+[F-02] STATIC IV (16 bytes)              : 00000000000000000000000000000000
+[PoC] App-style AES encrypt("CustomerPass@2026") = ykzdFenl8Kpi7+ueGh5sJk2qjeaCqo8GWFY0EvBawwQ=
+[PoC] Decrypted back with the SAME hardcoded key = CustomerPass@2026
+      => Any password stored by the app is trivially recoverable (F-08).
+[*] Runtime hooks installed (password-decrypt logger + root-detection bypass).
+==================================================================
+Thank you for using Frida!

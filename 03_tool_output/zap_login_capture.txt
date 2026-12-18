@@ -1,0 +1,12 @@
+--- REQUEST HEADER ---
+POST http://127.0.0.1:8888/login HTTP/1.1
+host: 127.0.0.1:8888
+User-Agent: curl/8.21.0
+Accept: */*
+Proxy-Connection: Keep-Alive
+Content-Length: 36
+Content-Type: application/x-www-form-urlencoded
+--- REQUEST BODY (CLEARTEXT) ---
+username=dinesh&password=Dinesh@123$
+--- RESPONSE BODY ---
+{"message": "Correct Credentials", "user": "dinesh"}
