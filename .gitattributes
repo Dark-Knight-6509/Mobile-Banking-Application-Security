@@ -1,5 +1,13 @@
-# Normalise text to LF; leave binary evidence untouched.
+# Normalise text to LF by default (deck generators, README, configs).
 * text=auto eol=lf
+
+# Evidence & source snapshots are stored VERBATIM (byte-exact, original line
+# endings preserved) so the published SHA-256 sums in
+# 08_supporting_evidence/SHA256SUMS.txt verify after a fresh clone.
+03_tool_output/**        -text
+04_findings/**           -text
+07_hardened_fixes/**     -text
+08_supporting_evidence/** -text
 
 *.png  binary
 *.jpg  binary
